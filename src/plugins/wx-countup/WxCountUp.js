@@ -214,10 +214,19 @@ class WxCountUp {
   // 输出值
   printValue (val) {
     var result = this.formattingFn(val);
-    var target = this.target
-    this.context && this.context.setData({
-      [target]: result
-    })
+    var target = this.target;
+    var context = this.context;
+    if (!context || !context.setData) {
+      return;
+    }
+    // 当 target 是组件的 property 且其类型为 Number 时，写入数字而非格式化字符串，
+    // 避免将字符串写入 Number 类型的属性导致类型不匹配警告并渲染为 0
+    var isNumberProperty = context.properties &&
+      Object.prototype.hasOwnProperty.call(context.properties, target) &&
+      typeof context.properties[target] === 'number';
+    context.setData({
+      [target]: isNumberProperty ? Math.round(val * this.decimalMult) / this.decimalMult : result
+    });
   }
 
   // 是否数字类型
